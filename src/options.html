@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WriteRight settings</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>body { max-width: 620px; margin: 0 auto; padding: 28px 16px; } label.block { display: block; margin-top: 10px; } #saved { color: var(--accent); margin-left: 10px; }</style>
+</head>
+<body>
+  <h1><img src="../icons/icon48.png" alt="">WriteRight settings</h1>
+
+  <h2>Personal dictionary</h2>
+  <textarea id="dictionary" rows="8" placeholder="One word per line"></textarea>
+  <p class="hint">Words here are never flagged as spelling mistakes.</p>
+
+  <h2>Language</h2>
+  <label class="block">Native language (helps catch "false friend" mistakes)
+    <select id="motherTongue"></select>
+  </label>
+
+  <h2>Checking server</h2>
+  <input type="url" id="serverUrl" placeholder="https://api.languagetool.org">
+  <p class="hint">
+    By default your text is sent to the free public LanguageTool server (about 20 checks per minute).
+    For privacy and no limits, run your own: <code>docker run -d -p 8010:8010 erikvl87/languagetool</code>
+    and enter <code>http://localhost:8010</code>.
+  </p>
+
+  <h2>LanguageTool Premium (optional)</h2>
+  <input type="text" id="username" placeholder="Account email" autocomplete="off">
+  <label class="block"><input type="password" id="apiKey" placeholder="API key" autocomplete="off"></label>
+  <p class="hint">Leave empty to use the free service.</p>
+
+  <p style="margin-top:24px"><button id="save">Save</button><span id="saved"></span></p>
+
+  <script src="settings.js"></script>
+  <script src="languages.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WriteRight demo</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 16px; }
+    textarea, [contenteditable] { width: 100%; box-sizing: border-box; padding: 12px; font: inherit;
+      border: 1px solid #ccc; border-radius: 8px; min-height: 120px; margin-bottom: 24px; display: block; }
+  </style>
+</head>
+<body>
+  <h1>WriteRight demo</h1>
+  <p>Textarea:</p>
+  <textarea id="ta">She go to school yesterday and buyed a apple. Their is alot of mistakes in this this sentence.</textarea>
+  <p>Rich editor (contenteditable):</p>
+  <div id="ce" contenteditable="true"><p>I has a <b>recieve</b> from him.</p><p>Its a nice day, isnt it.</p></div>
+
+  <!-- Stand-in for the extension APIs so the content script runs in a normal page. -->
+  <script>
+    const store = { enabled: true, disabledSites: [] };
+    window.chrome = {
+      storage: {
+        sync: { get: async (d) => ({ ...d, ...store }) },
+        onChanged: { addListener() {} }
+      },
+      runtime: {
+        async sendMessage(msg) {
+          if (msg.type !== "check") return { ok: true };
+          const res = await fetch("https://api.languagetool.org/v2/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ text: msg.text, language: "auto" })
+          });
+          const data = await res.json();
+          return {
+            ok: true,
+            matches: data.matches.map((m) => ({
+              offset: m.offset, length: m.length, message: m.message,
+              shortMessage: m.shortMessage || m.rule.category.name,
+              replacements: m.replacements.slice(0, 5).map((r) => r.value),
+              ruleId: m.rule.id, issueType: m.rule.issueType, category: m.rule.category.name
+            }))
+          };
+        }
+      }
+    };
+  </script>
+  <script src="../src/content.js"></script>
+</body>
+</html>
