@@ -104,7 +104,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg.type === "ai" && (msg.kind === "refine" || msg.kind === "predict") && typeof msg.text === "string") {
-    runAI(msg.kind, msg.text)
+    const style = Object.hasOwn(REFINE_STYLES, msg.style) ? msg.style : "improve";
+    runAI(msg.kind, msg.text, style)
       .then((text) => sendResponse({ ok: true, text }))
       .catch((e) => sendResponse({
         ok: false,
@@ -115,6 +116,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.type === "openOptions") {
     chrome.runtime.openOptionsPage();
+    return;
+  }
+  if (msg.type === "openSetup") {
+    openSetup();
     return;
   }
   if (msg.type === "count" && sender.tab) {
@@ -131,13 +136,23 @@ chrome.storage.onChanged.addListener(() => cache.clear());
 // "gemini": Google's Gemini API with the user's own (free) key, for PCs that can't run Nano.
 const AI_PROMPTS = {
   refine:
-    "You are a careful writing assistant. Rewrite the user's text so it is clear, natural and " +
-    "grammatically correct. Keep the meaning, tone and language exactly - never translate. " +
+    "You are a careful writing assistant. The user sends an instruction and then a text. Rewrite " +
+    "the text as instructed, keeping its meaning and its language - never translate. " +
     "Reply with only the rewritten text: no quotes, notes or explanations.",
   predict:
     "You are an autocomplete engine. The user sends the beginning of a text that ends after a " +
     "complete word. Reply with only the next few words that most likely follow (at most 6 words), " +
     "in the same language. No quotes, no explanations, no line breaks."
+};
+
+// Rewrite styles offered in the Refine card (like Merlin's "shorter / longer / tone" options).
+const REFINE_STYLES = {
+  improve: "Make it clear, natural and grammatically correct. Keep the tone.",
+  shorter: "Make it shorter and more concise. Keep the key points and the tone.",
+  longer: "Expand it a little with more detail, keeping the same point and tone.",
+  formal: "Make it formal and professional.",
+  friendly: "Make it friendly and warm, casual but polite.",
+  simple: "Make it simpler, with short sentences and easy everyday words."
 };
 
 function setupError(message) {
@@ -205,13 +220,14 @@ async function geminiAI(kind, text, s) {
   return (Array.isArray(parts) ? parts : []).map((p) => (typeof p?.text === "string" ? p.text : "")).join("");
 }
 
-async function runAI(kind, text) {
+async function runAI(kind, text, style = "improve") {
   const s = await wrGetSettings();
   if (s.aiEngine === "off") throw setupError("AI features are turned off in Harfine settings.");
   if (kind === "refine" && !s.refineEnabled) throw setupError("Refine is turned off.");
   if (kind === "predict" && !s.predictEnabled) return "";
   text = kind === "predict" ? text.slice(-1500) : text.slice(0, 4000);
-  const raw = s.aiEngine === "gemini" ? await geminiAI(kind, text, s) : await deviceAI(kind, text);
+  const input = kind === "refine" ? `Instruction: ${REFINE_STYLES[style]}\n\nText:\n${text}` : text;
+  const raw = s.aiEngine === "gemini" ? await geminiAI(kind, input, s) : await deviceAI(kind, input);
   return cleanAI(kind, text, str(raw, 6000));
 }
 
@@ -219,13 +235,21 @@ async function runAI(kind, text) {
 function cleanAI(kind, input, out) {
   let t = out.trim();
   if (/^["“'«]/.test(t) && /["”'»]$/.test(t) && !/^["“'«]/.test(input.trim())) t = t.slice(1, -1).trim();
-  if (kind === "refine") return t.slice(0, 4000);
+  if (kind === "refine") return t.replace(/^(rewritten )?text:\s*/i, "").slice(0, 4000);
   t = t.split("\n")[0].trim();
   return t.split(/\s+/).slice(0, 6).join(" ").slice(0, 80);
 }
 
+// The welcome page turns on on-device AI with one click; Gemini is set up in the settings.
+async function openSetup() {
+  const s = await wrGetSettings();
+  if (s.aiEngine === "gemini") chrome.runtime.openOptionsPage();
+  else chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome.html") });
+}
+
 // Older versions kept the Premium key in synced storage; move it to this computer only.
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome.html") });
   const old = await chrome.storage.sync.get(["username", "apiKey"]);
   if (old.apiKey || old.username) {
     await chrome.storage.local.set({ username: old.username || "", apiKey: old.apiKey || "" });

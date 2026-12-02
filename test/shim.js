@@ -27,7 +27,11 @@
         // Stand-in AI so the Refine and prediction UI can be tried without a model.
         if (msg.type === "ai") {
           await new Promise((r) => setTimeout(r, 300));
-          if (msg.kind === "refine") return { ok: true, text: "She went to school yesterday and bought an apple." };
+          if (msg.kind === "refine") {
+            if (msg.style === "shorter") return { ok: true, text: "She bought an apple at school." };
+            if (msg.style === "formal") return { ok: true, text: "Yesterday, she attended school and purchased an apple." };
+            return { ok: true, text: "She went to school yesterday and bought an apple." };
+          }
           return { ok: true, text: "and it was a lovely day" };
         }
         if (msg.type !== "check") return { ok: true };

@@ -48,7 +48,7 @@
     const a = document.createElement("a");
     a.href = "#";
     a.textContent = "Set up AI";
-    a.onclick = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
+    a.onclick = (e) => { e.preventDefault(); chrome.runtime.sendMessage({ type: "openSetup" }); };
     $("aiHint").append(a);
   }
   $("review").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("src/review.html") }); };

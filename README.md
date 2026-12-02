@@ -26,7 +26,8 @@ supports 20+ languages.
 - Turn it off everywhere or only on a single site, from the toolbar popup.
 - Language picker (or auto-detect), a strict "picky" mode, and a native-language setting.
 - **✦ Refine:** a button in the text box rewrites the sentence at your cursor (or the text you
-  selected) more clearly. Pick *Replace* or *Try again*.
+  selected). Choose a style: *Improve*, *Shorter*, *Longer*, *Formal*, *Friendly* or *Simpler*,
+  then *Replace* or *Try again*.
 - **Word prediction:** after you type a word and a space, a grey suggestion of the next few words
   appears. Press **Tab** to accept it, or just keep typing.
 - Skips code editors and fields marked `data-gramm="false"` or `data-harfine="false"`.
@@ -58,7 +59,8 @@ Turn on **Learning mode** in the toolbar popup and choose the language you want 
 
 ## AI setup (Refine and prediction)
 
-Open Harfine settings and pick an AI engine:
+A welcome page opens when you install Harfine, with a one-click **Turn on AI writing help** button.
+You can also click **Turn on AI** in the Refine card, or open Harfine settings and pick an AI engine:
 
 - **On this computer** (free, private): Chrome 138+ with Gemini Nano. Click *Set up on-device AI*
   for the one-time ~2 GB download. Needs 22 GB free disk and 16 GB RAM or a GPU with 4 GB+.

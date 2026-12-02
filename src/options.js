@@ -20,32 +20,14 @@
 
   // ----- On-device AI status and one-time download -----
   async function refreshDevice() {
-    if (typeof LanguageModel === "undefined") {
-      $("deviceStatus").textContent = "Not available in this browser. Update Chrome, or choose the Gemini option.";
-      $("deviceSetup").hidden = true;
-      return;
-    }
-    const avail = await LanguageModel.availability().catch(() => "unavailable");
-    const text = {
-      available: "✓ Ready. Refine and prediction run on this computer.",
-      downloadable: "Not downloaded yet.",
-      downloading: "Downloading…",
-      unavailable: "This computer can't run on-device AI (not enough memory, disk or graphics). Choose the Gemini option instead."
-    };
-    $("deviceStatus").textContent = text[avail] || avail;
+    const avail = await wrDeviceStatus();
+    $("deviceStatus").textContent = WR_DEVICE_TEXT[avail] || avail;
     $("deviceSetup").hidden = !(avail === "downloadable" || avail === "downloading");
   }
   $("deviceSetup").onclick = async () => {
     $("deviceSetup").disabled = true;
     try {
-      const session = await LanguageModel.create({
-        monitor(m) {
-          m.addEventListener("downloadprogress", (e) => {
-            $("deviceStatus").textContent = `Downloading… ${Math.round(e.loaded * 100)}%`;
-          });
-        }
-      });
-      session.destroy();
+      await wrDownloadDevice((pct) => ($("deviceStatus").textContent = `Downloading… ${pct}%`));
     } catch (e) {
       $("deviceStatus").textContent = "Setup failed: " + e.message;
     }

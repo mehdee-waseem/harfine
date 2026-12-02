@@ -77,11 +77,17 @@ const send = (msg, sender = { id: "me" }) =>
     availability: async () => "available",
     create: async ({ initialPrompts }) => ({
       system: initialPrompts[0].content,
-      clone: async () => ({ prompt: async (x) => '"She goes home."', destroy() {} })
+      clone: async () => ({ prompt: async (x) => { lastPrompt = x; return '"She goes home."'; }, destroy() {} })
     })
   };
+  let lastPrompt = "";
   a = await ai("refine", "she go home");
   assert.deepEqual([a.ok, a.text], [true, "She goes home."], "wrapping quotes removed");
+  assert.ok(lastPrompt.includes("grammatically correct") && lastPrompt.endsWith("she go home"), "default style is improve");
+  await send({ type: "ai", kind: "refine", text: "she go home", style: "shorter" });
+  assert.ok(lastPrompt.includes("shorter"), "style instruction sent");
+  await send({ type: "ai", kind: "refine", text: "she go home", style: "toString" });
+  assert.ok(lastPrompt.includes("grammatically correct"), "unknown style falls back to improve");
 
   store.sync.aiEngine = "gemini";
   a = await ai("refine", "x y z");

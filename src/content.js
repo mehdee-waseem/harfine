@@ -83,6 +83,11 @@
       .ref-new { color: #1c2024; font-size: 14px; margin: 6px 0 12px; font-weight: 500; }
       .busy-text { color: #60646c; font-size: 13px; margin: 8px 0 12px; }
       .rep.ghost-btn { background: transparent !important; color: inherit; border: 1px solid #c9ccd1; }
+      .styles { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
+      .chip { border: 1px solid #cfe6d6; background: transparent; color: #17803a; border-radius: 11px;
+              padding: 2px 9px; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+      .chip:hover { background: #ecf7ef; }
+      .chip.on { background: #17803a; border-color: #17803a; color: #fff; }
       .ghost { position: absolute; pointer-events: none; color: #9aa0a6; white-space: pre; overflow: hidden; }
       .ghost .tab { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #c9ccd1;
                     border-radius: 3px; font: 600 10px/14px system-ui, sans-serif; color: #8b8d98;
@@ -90,6 +95,8 @@
       @media (prefers-color-scheme: dark) {
         .ref-old { color: #9ba0a8; } .ref-new { color: #edeef0; }
         .refine { background: #0b0d0c; border-color: #2a302c; color: #22a04b; } .refine:hover { background: #13261a; }
+        .chip { border-color: #2a302c; color: #22a04b; } .chip:hover { background: #13261a; }
+        .chip.on { background: #22a04b; border-color: #22a04b; color: #0b0d0c; }
       }`;
   const mk = (tag, cls) => { const n = document.createElement(tag); if (cls) n.className = cls; return n; };
   const styleEl = mk("style");
@@ -593,8 +600,8 @@
 
   // ---------- AI: refine a sentence, predict the next words ----------
   // The model runs in the background worker (Chrome's on-device AI, or Gemini if you chose it).
-  async function askAI(kind, text) {
-    try { return await chrome.runtime.sendMessage({ type: "ai", kind, text }); }
+  async function askAI(kind, text, style) {
+    try { return await chrome.runtime.sendMessage({ type: "ai", kind, text, style }); }
     catch { return { ok: false, error: "Harfine was updated - reload this page." }; }
   }
 
@@ -642,12 +649,22 @@
     card.style.top = top + scrollY + "px";
   }
 
-  async function startRefine() {
+  const REFINE_STYLES = [["improve", "Improve"], ["shorter", "Shorter"], ["longer", "Longer"],
+    ["formal", "Formal"], ["friendly", "Friendly"], ["simple", "Simpler"]];
+  let refineSpan = null; // the text being refined stays fixed while you switch styles
+
+  async function startRefine(style = "improve", keep = false) {
     if (!field) return;
     const text = getText();
-    const sel = selectionOffsets();
-    const [s, e] = sel && sel[1] > sel[0] ? sel : sentenceAt(text, sel ? sel[1] : text.length);
+    let s, e;
+    if (keep && refineSpan && text.slice(refineSpan[0], refineSpan[1]) === refineSpan[2]) {
+      [s, e] = refineSpan;
+    } else {
+      const sel = selectionOffsets();
+      [s, e] = sel && sel[1] > sel[0] ? sel : sentenceAt(text, sel ? sel[1] : text.length);
+    }
     const original = text.slice(s, e);
+    refineSpan = [s, e, original];
     hideCard();
     const my = ++refineSeq;
     const anchor = refineBtn.getBoundingClientRect();
@@ -657,7 +674,17 @@
       const dot = el("span", "dot");
       dot.style.background = "#22a04b";
       head.append(dot, "✦ Refine");
-      card.append(head, ...nodes);
+      card.append(head);
+      if (wordCount(original) >= 3) {
+        const row = el("div", "styles");
+        for (const [key, label] of REFINE_STYLES) {
+          const chip = el("button", "chip" + (key === style ? " on" : ""), label);
+          onTrustedClick(chip, () => startRefine(key, true));
+          row.append(chip);
+        }
+        card.append(row);
+      }
+      card.append(...nodes);
       placeCardNear(anchor);
     };
     const closeBtn = () => {
@@ -672,14 +699,19 @@
       return;
     }
     show(el("div", "ref-old", original), el("div", "busy-text", "Refining…"));
-    const res = await askAI("refine", original);
+    const res = await askAI("refine", original, style);
     if (my !== refineSeq) return;
     if (!res || !res.ok) {
       const foot = el("div", "foot");
       if (res && res.setup) {
-        const b = el("button", "link", "Open Harfine settings");
-        onTrustedClick(b, () => { chrome.runtime.sendMessage({ type: "openOptions" }); hideCard(); });
-        foot.append(b);
+        const reps = el("div", "reps");
+        const b = el("button", "rep", "Turn on AI");
+        b.style.background = "#17803a";
+        onTrustedClick(b, () => { chrome.runtime.sendMessage({ type: "openSetup" }); hideCard(); });
+        reps.append(b);
+        foot.append(closeBtn());
+        show(el("div", "busy-text", res.error), reps, foot);
+        return;
       }
       foot.append(closeBtn());
       show(el("div", "busy-text", res ? res.error : "No answer from the AI."), foot);
@@ -703,7 +735,7 @@
       replaceRange(s, e, res.text);
     });
     const again = el("button", "rep ghost-btn", "Try again");
-    onTrustedClick(again, () => startRefine());
+    onTrustedClick(again, () => startRefine(style, true));
     reps.append(use, again);
     const foot = el("div", "foot");
     foot.append(closeBtn());

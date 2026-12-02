@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Harfine - Refine Every Word",
   "short_name": "Harfine",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Free grammar, spelling and style checker for any text box on the web, with a learning mode for language learners.",
   "icons": {
     "16": "icons/icon16.png",

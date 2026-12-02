@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Welcome to Harfine</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { max-width: 620px; margin: 0 auto; padding: 36px 16px; }
+    .hero { text-align: center; margin-bottom: 28px; }
+    .hero img.logo { width: 128px; height: 128px; }
+    .hero p { color: var(--muted); margin: 0; font-style: italic; }
+    .step { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+    .step h2 { margin: 0 0 6px; }
+    .step p { margin: 4px 0; }
+    #aiStatus { margin: 10px 0; font-weight: 600; }
+    #turnOn { font-size: 15px; padding: 10px 20px; }
+    progress { width: 100%; height: 8px; accent-color: var(--green); }
+    kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 600 12px system-ui; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <img class="logo" src="../icons/icon128.png" alt="Harfine">
+    <p>Refine every word</p>
+  </div>
+
+  <div class="step">
+    <h2>1. Grammar checking is on ✓</h2>
+    <p>Write in any text box (Gmail, LinkedIn, forms…). Mistakes get underlined; hover and click a fix.</p>
+  </div>
+
+  <div class="step">
+    <h2>2. Turn on AI writing help</h2>
+    <p>Rewrite sentences (<b>✦ Refine</b>: improve, shorter, longer, formal, friendly, simpler) and get
+      next-word predictions as you type. It runs privately on this computer using Chrome's built-in AI:
+      a one-time download of about 2&nbsp;GB, done by Chrome.</p>
+    <p id="aiStatus">Checking this computer…</p>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <p><button id="turnOn" hidden>Turn on AI writing help</button></p>
+    <p class="hint" id="geminiHint" hidden>No problem - you can still use the AI with a free Google Gemini key.
+      <a href="#" id="openSettings">Set it up in Harfine settings</a>.</p>
+  </div>
+
+  <div class="step">
+    <h2>3. How to use it</h2>
+    <p><b>✦ Refine</b> appears in the corner of a text box. It rewrites the sentence at your cursor, or the text you selected.</p>
+    <p><b>Predictions</b> show in grey after you type a word and a space. Press <kbd>Tab</kbd> to accept, or keep typing.</p>
+    <p>Turn anything on or off from the Harfine icon in the toolbar.</p>
+  </div>
+
+  <script src="ai-setup.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>
