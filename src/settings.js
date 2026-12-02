@@ -9,11 +9,16 @@ const WR_DEFAULTS = {
   serverUrl: "https://api.languagetool.org",
   dictionary: [],
   learningMode: false,
-  explainLang: "en"
+  explainLang: "en",
+  aiEngine: "device",          // "device" (Chrome's on-device AI), "gemini" (your API key) or "off"
+  refineEnabled: true,
+  predictEnabled: true,
+  geminiModel: "gemini-flash-lite-latest"
 };
 
 // Secrets stay in local storage on this computer: never synced to your Google account.
-const WR_SECRET_DEFAULTS = { username: "", apiKey: "" };
+const WR_SECRET_DEFAULTS = { username: "", apiKey: "", geminiKey: "" };
+const WR_GEMINI_ORIGIN = "https://generativelanguage.googleapis.com/*";
 
 async function wrGetSettings() {
   const [s, secrets] = await Promise.all([

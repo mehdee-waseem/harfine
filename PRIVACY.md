@@ -18,10 +18,21 @@ In Learning mode, explanations are translated by Chrome's built-in translator on
 If that isn't available and you click "Translate this explanation", the explanation (the rule text,
 which may quote a word you wrote) opens in Google Translate in a new tab.
 
+## AI features (Refine and word prediction)
+
+These are optional and you choose the engine in the settings:
+
+- **On this computer (default):** Chrome's built-in AI (Gemini Nano). Your text never leaves your
+  computer.
+- **Google Gemini (free API key):** the sentence you ask to refine, or the last few lines before
+  your cursor when predicting, is sent to Google (`generativelanguage.googleapis.com`). On the free
+  tier Google may use that text to improve its products, so don't use it for private writing.
+- **Off:** nothing is sent.
+
 ## What is stored
 
 - **Synced with your Chrome profile:** your settings and personal dictionary.
-- **This computer only:** an optional LanguageTool Premium key, and the mistakes you fixed in
+- **This computer only:** an optional LanguageTool Premium key, an optional Gemini API key, and the mistakes you fixed in
   Learning mode (with a short piece of the surrounding sentence, used for practice).
 
 Remove everything by deleting the saved mistakes on the review page, or by uninstalling the
@@ -29,5 +40,5 @@ extension.
 
 ## What is never checked
 
-Password fields, single-line inputs, code editors, fields that opt out with `spellcheck="false"` or
-`data-gramm="false"`, and any site you turn Harfine off for.
+Password fields, single-line inputs, code editors, fields that opt out with `data-gramm="false"` or
+`data-harfine="false"`, and any site you turn Harfine off for.

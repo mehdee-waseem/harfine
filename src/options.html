@@ -18,6 +18,30 @@
     <select id="motherTongue"></select>
   </label>
 
+  <h2>&#10022; AI: refine sentences &amp; predict words</h2>
+  <label class="block">AI engine
+    <select id="aiEngine">
+      <option value="device">On this computer - Chrome's built-in AI (free, private)</option>
+      <option value="gemini">Google Gemini - free API key (works on any PC)</option>
+      <option value="off">Off</option>
+    </select>
+  </label>
+  <div id="deviceBox">
+    <p class="hint" id="deviceStatus">Checking&hellip;</p>
+    <p><button type="button" class="secondary" id="deviceSetup" hidden>Set up on-device AI</button></p>
+    <p class="hint">Uses Gemini Nano inside Chrome (version 138 or newer). The one-time download is about
+      2&nbsp;GB and needs 22&nbsp;GB free disk space and a computer with 16&nbsp;GB RAM or a 4&nbsp;GB+ graphics card.
+      Your text never leaves this computer.</p>
+  </div>
+  <div id="geminiBox">
+    <label class="block"><input type="password" id="geminiKey" placeholder="Gemini API key" autocomplete="off"></label>
+    <label class="block">Model <input type="text" id="geminiModel" placeholder="gemini-flash-lite-latest" autocomplete="off"></label>
+    <p class="hint">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+      The key stays on this computer. Only the sentence you refine, or the last few lines before your cursor when
+      predicting, are sent to Google. On the free tier Google may use that text to improve its products, so
+      don't use it for private writing.</p>
+  </div>
+
   <h2>Checking server</h2>
   <input type="url" id="serverUrl" placeholder="https://api.languagetool.org">
   <p class="hint">

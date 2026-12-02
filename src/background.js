@@ -103,6 +103,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     recordMistake(msg.entry).then(() => sendResponse({ ok: true }));
     return true;
   }
+  if (msg.type === "ai" && (msg.kind === "refine" || msg.kind === "predict") && typeof msg.text === "string") {
+    runAI(msg.kind, msg.text)
+      .then((text) => sendResponse({ ok: true, text }))
+      .catch((e) => sendResponse({
+        ok: false,
+        setup: !!e.setup,
+        error: e.name === "TimeoutError" ? "The AI took too long to answer." : str(e.message, 300)
+      }));
+    return true;
+  }
+  if (msg.type === "openOptions") {
+    chrome.runtime.openOptionsPage();
+    return;
+  }
   if (msg.type === "count" && sender.tab) {
     const n = int(msg.count);
     chrome.action.setBadgeText({ tabId: sender.tab.id, text: n > 0 ? String(Math.min(n, 999)) : "" });
@@ -111,6 +125,104 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 chrome.storage.onChanged.addListener(() => cache.clear());
+
+// ---------- AI: refine sentences and predict next words ----------
+// "device": Chrome's built-in Gemini Nano (Chrome 138+), runs on this computer, nothing is sent.
+// "gemini": Google's Gemini API with the user's own (free) key, for PCs that can't run Nano.
+const AI_PROMPTS = {
+  refine:
+    "You are a careful writing assistant. Rewrite the user's text so it is clear, natural and " +
+    "grammatically correct. Keep the meaning, tone and language exactly - never translate. " +
+    "Reply with only the rewritten text: no quotes, notes or explanations.",
+  predict:
+    "You are an autocomplete engine. The user sends the beginning of a text that ends after a " +
+    "complete word. Reply with only the next few words that most likely follow (at most 6 words), " +
+    "in the same language. No quotes, no explanations, no line breaks."
+};
+
+function setupError(message) {
+  const e = new Error(message);
+  e.setup = true;
+  return e;
+}
+
+const deviceSessions = {};
+async function deviceAI(kind, text) {
+  if (typeof LanguageModel === "undefined") {
+    throw setupError("This Chrome can't run on-device AI. Choose the Gemini option in Harfine settings.");
+  }
+  const avail = await LanguageModel.availability();
+  if (avail !== "available") {
+    throw setupError("On-device AI isn't set up yet. Open Harfine settings and click \"Set up on-device AI\".");
+  }
+  deviceSessions[kind] ??= LanguageModel.create({ initialPrompts: [{ role: "system", content: AI_PROMPTS[kind] }] });
+  let base;
+  try {
+    base = await deviceSessions[kind];
+  } catch (e) {
+    delete deviceSessions[kind];
+    throw e;
+  }
+  const session = await base.clone(); // fresh conversation each time, system prompt kept
+  try {
+    return await session.prompt(text);
+  } finally {
+    session.destroy();
+  }
+}
+
+let lastCloudPredict = 0;
+async function geminiAI(kind, text, s) {
+  if (!s.geminiKey) throw setupError("Add your free Gemini API key in Harfine settings.");
+  if (!(await chrome.permissions.contains({ origins: [WR_GEMINI_ORIGIN] }))) {
+    throw setupError("Harfine needs permission to reach Gemini. Save your key again in Harfine settings.");
+  }
+  // Keep predictions inside the free tier's per-minute limit.
+  if (kind === "predict") {
+    if (Date.now() - lastCloudPredict < 2500) return "";
+    lastCloudPredict = Date.now();
+  }
+  const model = (s.geminiModel || WR_DEFAULTS.geminiModel).replace(/[^A-Za-z0-9.\-]/g, "");
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": s.geminiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: AI_PROMPTS[kind] }] },
+      contents: [{ role: "user", parts: [{ text }] }],
+      generationConfig: { temperature: kind === "predict" ? 0.2 : 0.4, maxOutputTokens: kind === "predict" ? 64 : 1024 }
+    }),
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(20000)
+  });
+  if (res.status === 400 || res.status === 403 || res.status === 404) {
+    throw setupError("Gemini rejected the API key or model name. Check them in Harfine settings.");
+  }
+  if (res.status === 429) throw new Error("Gemini's free limit was reached - wait a minute and try again.");
+  if (!res.ok) throw new Error(`Gemini error ${res.status}`);
+  const data = await res.json();
+  const parts = data?.candidates?.[0]?.content?.parts;
+  return (Array.isArray(parts) ? parts : []).map((p) => (typeof p?.text === "string" ? p.text : "")).join("");
+}
+
+async function runAI(kind, text) {
+  const s = await wrGetSettings();
+  if (s.aiEngine === "off") throw setupError("AI features are turned off in Harfine settings.");
+  if (kind === "refine" && !s.refineEnabled) throw setupError("Refine is turned off.");
+  if (kind === "predict" && !s.predictEnabled) return "";
+  text = kind === "predict" ? text.slice(-1500) : text.slice(0, 4000);
+  const raw = s.aiEngine === "gemini" ? await geminiAI(kind, text, s) : await deviceAI(kind, text);
+  return cleanAI(kind, text, str(raw, 6000));
+}
+
+// Model output is plain text that only gets inserted if the user accepts it.
+function cleanAI(kind, input, out) {
+  let t = out.trim();
+  if (/^["“'«]/.test(t) && /["”'»]$/.test(t) && !/^["“'«]/.test(input.trim())) t = t.slice(1, -1).trim();
+  if (kind === "refine") return t.slice(0, 4000);
+  t = t.split("\n")[0].trim();
+  return t.split(/\s+/).slice(0, 6).join(" ").slice(0, 80);
+}
 
 // Older versions kept the Premium key in synced storage; move it to this computer only.
 chrome.runtime.onInstalled.addListener(async () => {

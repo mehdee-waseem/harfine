@@ -30,6 +30,27 @@
     $("explainRow").hidden = !e.target.checked;
   };
   $("explainLang").onchange = (e) => chrome.storage.sync.set({ explainLang: e.target.value });
+  for (const k of ["refineEnabled", "predictEnabled"]) {
+    $(k).checked = s[k];
+    $(k).onchange = (e) => chrome.storage.sync.set({ [k]: e.target.checked });
+  }
+  // Tell the user when the AI features can't work yet.
+  let aiProblem = "";
+  if (s.aiEngine === "off") aiProblem = "AI features are off.";
+  else if (s.aiEngine === "gemini" && !s.geminiKey) aiProblem = "Add your Gemini key to use AI features.";
+  else if (s.aiEngine === "device") {
+    const avail = typeof LanguageModel === "undefined" ? "unavailable" : await LanguageModel.availability().catch(() => "unavailable");
+    if (avail !== "available") aiProblem = "On-device AI isn't set up yet.";
+  }
+  if (aiProblem) {
+    $("aiHint").hidden = false;
+    $("aiHint").textContent = aiProblem + " ";
+    const a = document.createElement("a");
+    a.href = "#";
+    a.textContent = "Set up AI";
+    a.onclick = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
+    $("aiHint").append(a);
+  }
   $("review").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("src/review.html") }); };
   $("options").onclick =(e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
 })();

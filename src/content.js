@@ -9,8 +9,13 @@
   const COLORS = { correctness: "#e5484d", clarity: "#e09b00", style: "#8e4ec6" };
   const GROUP_LABEL = { correctness: "Correctness", clarity: "Clarity", style: "Style" };
 
-  let settings = { enabled: true, disabledSites: [], learningMode: false, explainLang: "en" };
+  let settings = {
+    enabled: true, disabledSites: [], learningMode: false, explainLang: "en",
+    aiEngine: "device", refineEnabled: true, predictEnabled: true
+  };
   const isActive = () => settings.enabled && !settings.disabledSites.includes(location.hostname);
+  const aiOn = () => settings.aiEngine !== "off";
+  const wordCount = (t) => (t.match(/\S+/g) || []).length;
 
   chrome.storage.sync.get(settings).then((s) => {
     settings = s;
@@ -27,8 +32,9 @@
   hostEl.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;";
   // "closed" so the web page's own scripts can't reach into the card or press its buttons.
   const shadow = hostEl.attachShadow({ mode: "closed" });
-  shadow.innerHTML = `
-    <style>
+  // Built with DOM calls, not innerHTML: sites with strict security policies (Gmail's
+  // Trusted Types) refuse innerHTML, which used to stop Harfine from starting there.
+  const css = `
       :host { all: initial; }
       .ul { position: absolute; height: 2px; border-radius: 1px; pointer-events: none; }
       .hl { position: absolute; pointer-events: none; border-radius: 2px; opacity: .18; }
@@ -68,15 +74,37 @@
         .foot { border-color: #363a3f; } .rep.empty { background: #363a3f !important; color: #edeef0; }
         .explain { background: #13261a; color: #edeef0; } .explain-label { color: #22a04b; }
       }
-    </style>
-    <div class="layer"></div>
-    <div class="mirror"></div>
-    <div class="badge" title="Harfine"></div>
-    <div class="card" hidden></div>`;
-  const layer = shadow.querySelector(".layer");
-  const mirror = shadow.querySelector(".mirror");
-  const badge = shadow.querySelector(".badge");
-  const card = shadow.querySelector(".card");
+      .refine { position: absolute; height: 22px; padding: 0 9px 0 8px; border-radius: 11px; display: none;
+                align-items: center; gap: 4px; background: #fff; color: #17803a; border: 1px solid #cfe6d6;
+                font: 600 12px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.18);
+                user-select: none; box-sizing: border-box; white-space: nowrap; }
+      .refine:hover { background: #ecf7ef; }
+      .ref-old { color: #60646c; font-size: 13px; text-decoration: line-through; margin: 6px 0; }
+      .ref-new { color: #1c2024; font-size: 14px; margin: 6px 0 12px; font-weight: 500; }
+      .busy-text { color: #60646c; font-size: 13px; margin: 8px 0 12px; }
+      .rep.ghost-btn { background: transparent !important; color: inherit; border: 1px solid #c9ccd1; }
+      .ghost { position: absolute; pointer-events: none; color: #9aa0a6; white-space: pre; overflow: hidden; }
+      .ghost .tab { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #c9ccd1;
+                    border-radius: 3px; font: 600 10px/14px system-ui, sans-serif; color: #8b8d98;
+                    vertical-align: middle; }
+      @media (prefers-color-scheme: dark) {
+        .ref-old { color: #9ba0a8; } .ref-new { color: #edeef0; }
+        .refine { background: #0b0d0c; border-color: #2a302c; color: #22a04b; } .refine:hover { background: #13261a; }
+      }`;
+  const mk = (tag, cls) => { const n = document.createElement(tag); if (cls) n.className = cls; return n; };
+  const styleEl = mk("style");
+  styleEl.textContent = css;
+  const layer = mk("div", "layer");
+  const mirror = mk("div", "mirror");
+  const badge = mk("div", "badge");
+  badge.title = "Harfine";
+  const refineBtn = mk("div", "refine");
+  refineBtn.textContent = "✦ Refine";
+  refineBtn.title = "Harfine: rewrite this sentence (or your selection) with AI";
+  const ghost = mk("div", "ghost");
+  const card = mk("div", "card");
+  card.hidden = true;
+  shadow.append(styleEl, layer, mirror, ghost, badge, refineBtn, card);
 
   // ---------- State ----------
   let field = null;       // the textarea / contenteditable being checked
@@ -84,15 +112,17 @@
   let curText = "";
   let textLang = "";      // language LanguageTool detected, e.g. "fr"
   let drawn = [];         // [{m, rects}] in viewport coords, for hover hit-testing
-  let checkTimer = 0, seq = 0, renderQueued = false, hideTimer = 0, cardMatch = null;
+  let checkTimer = 0, seq = 0, renderQueued = false, hideTimer = 0, cardMatch = null, refineSeq = 0;
   const ignored = new Set();
   let observer = null, resizeObs = null;
 
   // ---------- Field detection ----------
+  // Code editors and fields that opt out. (Not spellcheck="false": many sites, Gmail included,
+  // set it on ordinary message boxes because they run their own spell checker.)
+  const SKIP = '.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, [data-gramm="false"], [data-harfine="false"]';
   function isEditable(el) {
     if (!el || el.nodeType !== 1) return false;
-    if (el.getAttribute("spellcheck") === "false") return false; // code editors etc.
-    if (el.getAttribute("data-gramm") === "false" || el.getAttribute("data-harfine") === "false") return false;
+    if (el.closest(SKIP)) return false;
     if (el.tagName === "TEXTAREA") return !el.readOnly && !el.disabled;
     return el.isContentEditable;
   }
@@ -134,21 +164,26 @@
     return r;
   }
 
+  // A hidden copy of the textarea, laid out identically, used to measure where text sits.
+  function setupMirror() {
+    const cs = getComputedStyle(field);
+    for (const p of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
+      "textTransform", "wordSpacing", "textIndent", "tabSize", "direction", "textAlign",
+      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+      "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "borderStyle"]) {
+      mirror.style[p] = cs[p];
+    }
+    const r = field.getBoundingClientRect();
+    mirror.style.boxSizing = "content-box";
+    mirror.style.width = field.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + "px";
+    mirror.style.left = r.left + scrollX + "px";
+    mirror.style.top = r.top + scrollY + "px";
+  }
+
   // Rects (viewport coords) for every match, computed in one layout pass.
   function rectsForMatches() {
     if (isTA()) {
-      const cs = getComputedStyle(field);
-      for (const p of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
-        "textTransform", "wordSpacing", "textIndent", "tabSize", "direction", "textAlign",
-        "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
-        "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "borderStyle"]) {
-        mirror.style[p] = cs[p];
-      }
-      const r = field.getBoundingClientRect();
-      mirror.style.boxSizing = "content-box";
-      mirror.style.width = field.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + "px";
-      mirror.style.left = r.left + scrollX + "px";
-      mirror.style.top = r.top + scrollY + "px";
+      setupMirror();
       mirror.textContent = field.value + "​";
       const node = mirror.firstChild;
       const dx = -field.scrollLeft, dy = -field.scrollTop;
@@ -184,7 +219,10 @@
   function render() {
     layer.textContent = "";
     drawn = [];
-    if (!field || !field.isConnected) { badge.style.display = "none"; return; }
+    if (!field || !field.isConnected) {
+      badge.style.display = refineBtn.style.display = ghost.style.display = "none";
+      return;
+    }
     const box = field.getBoundingClientRect();
     const all = rectsForMatches();
     matches.forEach((m, i) => {
@@ -212,6 +250,14 @@
     badge.style.display = box.width > 60 && box.height > 20 ? "flex" : "none";
     badge.style.left = box.right - 30 + scrollX + "px";
     badge.style.top = box.bottom - 30 + scrollY + "px";
+
+    const showRefine = aiOn() && settings.refineEnabled && badge.style.display !== "none" && wordCount(curText) >= 4;
+    refineBtn.style.display = showRefine ? "flex" : "none";
+    if (showRefine) {
+      refineBtn.style.left = box.right - 36 - refineBtn.offsetWidth + scrollX + "px";
+      refineBtn.style.top = box.bottom - 30 + scrollY + "px";
+    }
+    positionGhost();
   }
 
   function setBadge(state, text, title) {
@@ -245,6 +291,7 @@
     scheduleRender();
     clearTimeout(checkTimer);
     checkTimer = setTimeout(runCheck, CHECK_DELAY_MS);
+    schedulePredict();
   }
 
   const ignoreKey = (m, text) => m.ruleId + "|" + text.substr(m.offset, m.length);
@@ -301,7 +348,9 @@
     field = null;
     matches = [];
     clearTimeout(checkTimer);
+    clearTimeout(predictTimer);
     seq++;
+    clearGhost();
     hideCard();
     render();
     try { chrome.runtime.sendMessage({ type: "count", count: 0 }); } catch {}
@@ -323,7 +372,8 @@
 
   document.addEventListener("mousemove", (e) => {
     if (!field || !drawn.length) return;
-    if (e.composedPath().includes(card)) { clearTimeout(hideTimer); return; }
+    // The UI lives in a closed shadow root, so from out here the card shows up as hostEl.
+    if (e.composedPath().includes(hostEl)) { clearTimeout(hideTimer); return; }
     const d = hit(e.clientX, e.clientY);
     if (d) {
       clearTimeout(hideTimer);
@@ -334,7 +384,21 @@
     }
   }, { passive: true });
 
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideCard(); }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { hideCard(); clearGhost(); return; }
+    if (!ghostState) return;
+    // Tab accepts the predicted words; any other key dismisses them.
+    if (e.key === "Tab" && e.isTrusted && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const t = ghostState.text;
+      clearGhost();
+      insertAtCaret(t);
+    } else if (!["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) {
+      clearGhost();
+    }
+  }, true);
+  document.addEventListener("mousedown", (e) => { if (!e.composedPath().includes(hostEl)) clearGhost(); }, true);
 
   // Only real clicks by the user count; clicks faked by page scripts are ignored.
   function onTrustedClick(node, fn) {
@@ -499,8 +563,9 @@
   }
 
   function hideCard() {
-    if (!cardMatch) return;
+    if (card.hidden) return;
     cardMatch = null;
+    refineSeq++; // drop any refine answer still on its way
     card.hidden = true;
     card.textContent = "";
     scheduleRender();
@@ -512,19 +577,243 @@
     updateBadge();
   }
 
-  // Keep focus in the text box when the card is clicked.
-  card.addEventListener("mousedown", (e) => e.preventDefault());
-  badge.addEventListener("mousedown", (e) => e.preventDefault());
+  // Keep focus (and the selection) in the text box when our UI is clicked.
+  for (const n of [card, badge, refineBtn]) n.addEventListener("mousedown", (e) => e.preventDefault());
   onTrustedClick(badge, () => runCheck());
+  onTrustedClick(refineBtn, () => startRefine());
 
-  // Replace the text through the browser's editing commands so undo (Ctrl+Z) still works
-  // and rich editors (Gmail, Docs-like editors, React inputs) notice the change.
   function applyFix(m, value) {
     const start = m.offset, end = m.offset + m.length;
     if (!field || !matches.includes(m)) return; // stale card
     if (getText().substr(start, m.length) !== curText.substr(start, m.length)) { removeMatch(m); return; }
     recordMistake(m, value);
     removeMatch(m);
+    replaceRange(start, end, value);
+  }
+
+  // ---------- AI: refine a sentence, predict the next words ----------
+  // The model runs in the background worker (Chrome's on-device AI, or Gemini if you chose it).
+  async function askAI(kind, text) {
+    try { return await chrome.runtime.sendMessage({ type: "ai", kind, text }); }
+    catch { return { ok: false, error: "Harfine was updated - reload this page." }; }
+  }
+
+  // Caret/selection as offsets into getText().
+  function pointOffset(model, node, off) {
+    if (node.nodeType === 3) {
+      const s = model.segs.find((x) => x.node === node);
+      if (s) return s.start + off;
+    }
+    const p = document.createRange();
+    p.setStart(node, off);
+    for (const s of model.segs) if (p.comparePoint(s.node, 0) >= 0) return s.start;
+    return model.text.length;
+  }
+  function selectionOffsets() {
+    if (isTA()) return [field.selectionStart, field.selectionEnd];
+    const sel = getSelection();
+    if (!sel.rangeCount || !field.contains(sel.anchorNode)) return null;
+    const model = ceModel(field), r = sel.getRangeAt(0);
+    return [pointOffset(model, r.startContainer, r.startOffset), pointOffset(model, r.endContainer, r.endOffset)];
+  }
+
+  // The sentence around offset p (or the one just finished, if p is right after it).
+  function sentenceAt(text, p) {
+    const stop = /[.!?\n]/;
+    let q = p;
+    while (q > 0 && /[ \t]/.test(text[q - 1])) q--;
+    if (q > 0 && /[.!?]/.test(text[q - 1])) q--; // caret just after a finished sentence
+    let s = q, e = q;
+    while (s > 0 && !stop.test(text[s - 1])) s--;
+    while (e < text.length && !stop.test(text[e])) e++;
+    if (e < text.length && text[e] !== "\n") e++;
+    while (s < e && /\s/.test(text[s])) s++;
+    while (e > s && /\s/.test(text[e - 1])) e--;
+    return [s, e];
+  }
+
+  function placeCardNear(rect) {
+    card.hidden = false;
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    let top = rect.top - ch - 8;
+    if (top < 8) top = rect.bottom + 8;
+    const left = Math.min(Math.max(8, rect.right - cw), innerWidth - cw - 8);
+    card.style.left = left + scrollX + "px";
+    card.style.top = top + scrollY + "px";
+  }
+
+  async function startRefine() {
+    if (!field) return;
+    const text = getText();
+    const sel = selectionOffsets();
+    const [s, e] = sel && sel[1] > sel[0] ? sel : sentenceAt(text, sel ? sel[1] : text.length);
+    const original = text.slice(s, e);
+    hideCard();
+    const my = ++refineSeq;
+    const anchor = refineBtn.getBoundingClientRect();
+    const show = (...nodes) => {
+      card.textContent = "";
+      const head = el("div", "head");
+      const dot = el("span", "dot");
+      dot.style.background = "#22a04b";
+      head.append(dot, "✦ Refine");
+      card.append(head, ...nodes);
+      placeCardNear(anchor);
+    };
+    const closeBtn = () => {
+      const b = el("button", "link", "Close");
+      onTrustedClick(b, hideCard);
+      return b;
+    };
+    if (wordCount(original) < 3) {
+      const foot = el("div", "foot");
+      foot.append(closeBtn());
+      show(el("div", "busy-text", "Write a longer sentence first, or select the text you want to refine."), foot);
+      return;
+    }
+    show(el("div", "ref-old", original), el("div", "busy-text", "Refining…"));
+    const res = await askAI("refine", original);
+    if (my !== refineSeq) return;
+    if (!res || !res.ok) {
+      const foot = el("div", "foot");
+      if (res && res.setup) {
+        const b = el("button", "link", "Open Harfine settings");
+        onTrustedClick(b, () => { chrome.runtime.sendMessage({ type: "openOptions" }); hideCard(); });
+        foot.append(b);
+      }
+      foot.append(closeBtn());
+      show(el("div", "busy-text", res ? res.error : "No answer from the AI."), foot);
+      return;
+    }
+    if (res.text.trim() === original.trim()) {
+      const foot = el("div", "foot");
+      foot.append(closeBtn());
+      show(el("div", "ref-new", original), el("div", "busy-text", "This already reads well - nothing to change."), foot);
+      return;
+    }
+    const reps = el("div", "reps");
+    const use = el("button", "rep", "Replace");
+    use.style.background = "#17803a";
+    onTrustedClick(use, () => {
+      if (!field || getText().slice(s, e) !== original) {
+        show(el("div", "busy-text", "The text changed - press Refine again."), (() => { const f = el("div", "foot"); f.append(closeBtn()); return f; })());
+        return;
+      }
+      hideCard();
+      replaceRange(s, e, res.text);
+    });
+    const again = el("button", "rep ghost-btn", "Try again");
+    onTrustedClick(again, () => startRefine());
+    reps.append(use, again);
+    const foot = el("div", "foot");
+    foot.append(closeBtn());
+    show(el("div", "ref-old", original), el("div", "ref-new", res.text), reps, foot);
+  }
+
+  // Prediction: after a short pause at the end of a line, show the likely next words in grey.
+  let predictTimer = 0, predictSeq = 0, ghostState = null;
+  function schedulePredict() {
+    clearGhost();
+    clearTimeout(predictTimer);
+    if (!aiOn() || !settings.predictEnabled) return;
+    predictTimer = setTimeout(runPredict, 500);
+  }
+  const isFocused = () => field && field.matches(":focus, :focus-within");
+
+  async function runPredict() {
+    if (!field || !isFocused()) return;
+    const text = getText();
+    const sel = selectionOffsets();
+    if (!sel || sel[0] !== sel[1]) return;
+    const p = sel[1];
+    if (text.slice(p).split("\n")[0].trim()) return; // only when nothing follows on this line
+    const before = text.slice(Math.max(0, p - 500), p);
+    // Predict after each finished word: the text must end in "word + space".
+    if (before.trim().length < 12 || !/[^\s] $/.test(before)) return;
+    const my = ++predictSeq;
+    const res = await askAI("predict", before);
+    if (my !== predictSeq || !field || getText() !== text || !isFocused()) return;
+    const now = selectionOffsets();
+    if (!now || now[0] !== p || now[1] !== p || !res || !res.ok) return;
+    let c = res.text;
+    if (/\s$/.test(before)) c = c.replace(/^\s+/, "");
+    if (!c.trim()) return;
+    ghostState = { text: c, offset: p };
+    positionGhost();
+  }
+
+  function clearGhost() {
+    predictSeq++;
+    if (!ghostState) return;
+    ghostState = null;
+    ghost.style.display = "none";
+  }
+
+  function caretRect(p) {
+    if (isTA()) {
+      setupMirror();
+      mirror.textContent = field.value.slice(0, p);
+      const mark = mk("span");
+      mark.textContent = "​";
+      mirror.append(mark);
+      const q = mark.getBoundingClientRect();
+      return new DOMRect(q.left - field.scrollLeft, q.top - field.scrollTop, 0, q.height);
+    }
+    const sel = getSelection();
+    if (sel.rangeCount) {
+      const r = sel.getRangeAt(0).cloneRange();
+      r.collapse(false);
+      const rs = r.getClientRects();
+      if (rs.length) { const q = rs[rs.length - 1]; return new DOMRect(q.left, q.top, 0, q.height); }
+    }
+    const rr = p > 0 && ceRange(ceModel(field), p - 1, p);
+    const qs = rr ? rr.getClientRects() : [];
+    if (!qs.length) return null;
+    const q = qs[qs.length - 1];
+    return new DOMRect(q.right, q.top, 0, q.height);
+  }
+
+  function positionGhost() {
+    if (!ghostState || !field) { ghost.style.display = "none"; return; }
+    const rect = caretRect(ghostState.offset);
+    if (!rect || !rect.height) { ghost.style.display = "none"; return; }
+    const box = field.getBoundingClientRect();
+    const src = isTA() ? field : (getSelection().focusNode?.parentElement || field);
+    const cs = getComputedStyle(src);
+    for (const k of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing"]) ghost.style[k] = cs[k];
+    ghost.style.lineHeight = rect.height + "px";
+    ghost.style.left = rect.left + scrollX + "px";
+    ghost.style.top = rect.top + scrollY + "px";
+    ghost.style.maxWidth = Math.max(0, box.right - rect.left - 6) + "px";
+    ghost.textContent = ghostState.text;
+    const tab = mk("span", "tab");
+    tab.textContent = "Tab";
+    ghost.append(tab);
+    ghost.style.display = "block";
+  }
+
+  function insertAtCaret(t) {
+    if (!field) return;
+    field.focus();
+    if (document.execCommand("insertText", false, t)) return;
+    if (isTA()) {
+      const p = field.selectionEnd;
+      field.setRangeText(t, p, p, "end");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      const sel = getSelection();
+      if (!sel.rangeCount) return;
+      const r = sel.getRangeAt(0);
+      r.insertNode(document.createTextNode(t));
+      r.collapse(false);
+      field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    }
+  }
+
+  // Replace the text through the browser's editing commands so undo (Ctrl+Z) still works
+  // and rich editors (Gmail, Docs-like editors, React inputs) notice the change.
+  function replaceRange(start, end, value) {
+    if (!field) return;
     field.focus();
     const cmd = () => (value ? document.execCommand("insertText", false, value) : document.execCommand("delete"));
     if (isTA()) {

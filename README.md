@@ -25,7 +25,11 @@ supports 20+ languages.
   shows the same count.
 - Turn it off everywhere or only on a single site, from the toolbar popup.
 - Language picker (or auto-detect), a strict "picky" mode, and a native-language setting.
-- Skips code editors and fields marked `spellcheck="false"` or `data-gramm="false"`.
+- **✦ Refine:** a button in the text box rewrites the sentence at your cursor (or the text you
+  selected) more clearly. Pick *Replace* or *Try again*.
+- **Word prediction:** after you type a word and a space, a grey suggestion of the next few words
+  appears. Press **Tab** to accept it, or just keep typing.
+- Skips code editors and fields marked `data-gramm="false"` or `data-harfine="false"`.
 - Optional self-hosted server, so your text never leaves your computer.
 
 ## Learning mode (great for learning French)
@@ -51,6 +55,15 @@ Turn on **Learning mode** in the toolbar popup and choose the language you want 
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick this folder.
 4. Pin Harfine to the toolbar, then start typing in any text box.
+
+## AI setup (Refine and prediction)
+
+Open Harfine settings and pick an AI engine:
+
+- **On this computer** (free, private): Chrome 138+ with Gemini Nano. Click *Set up on-device AI*
+  for the one-time ~2 GB download. Needs 22 GB free disk and 16 GB RAM or a GPU with 4 GB+.
+- **Google Gemini** (works on any PC): get a free key at https://aistudio.google.com/apikey and
+  paste it in. The text you refine or predict from is sent to Google.
 
 ## Privacy and limits
 

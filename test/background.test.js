@@ -12,10 +12,13 @@ let listener;
 global.chrome = {
   runtime: { id: "me", onMessage: { addListener: (f) => (listener = f) }, onInstalled: { addListener() {} } },
   storage: { sync: area("sync"), local: area("local"), onChanged: { addListener() {} } },
-  action: { setBadgeText() {}, setBadgeBackgroundColor() {} }
+  action: { setBadgeText() {}, setBadgeBackgroundColor() {} },
+  permissions: { contains: async () => granted }
 };
-global.importScripts = (f) => eval.call(global, fs.readFileSync(path.join(src, f), "utf8"));
-global.fetch = async () => ({
+let granted = false, lastGemini = null;
+const vm = require("vm"); // run like Chrome does: one shared global scope
+global.importScripts = (f) => vm.runInThisContext(fs.readFileSync(path.join(src, f), "utf8"));
+const ltReply = () => ({
   ok: true, status: 200,
   json: async () => ({
     language: { name: "x", code: "fr<script>" },
@@ -27,7 +30,14 @@ global.fetch = async () => ({
     ]
   })
 });
-eval.call(global, fs.readFileSync(path.join(src, "background.js"), "utf8"));
+global.fetch = async (url, opts) => {
+  if (String(url).includes("generativelanguage")) {
+    lastGemini = { url: String(url), opts };
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: "  goes to the market every\nsecond line" }] } }] }) };
+  }
+  return ltReply();
+};
+vm.runInThisContext(fs.readFileSync(path.join(src, "background.js"), "utf8"));
 const send = (msg, sender = { id: "me" }) =>
   new Promise((res) => { if (listener(msg, sender, res) !== true) res("no-response"); });
 
@@ -55,5 +65,42 @@ const send = (msg, sender = { id: "me" }) =>
   const saved = Object.values(store.local.mistakes)[0];
   assert.equal(saved.url, "");
   assert.equal("extra" in saved, false);
+  // ----- AI -----
+  const ai = (kind, text) => send({ type: "ai", kind, text });
+  assert.equal(await send({ type: "ai", kind: "evil", text: "x" }), "no-response", "unknown AI kind ignored");
+
+  let a = await ai("refine", "she go home");
+  assert.equal(a.ok, false);
+  assert.equal(a.setup, true, "no on-device AI -> setup hint");
+
+  global.LanguageModel = {
+    availability: async () => "available",
+    create: async ({ initialPrompts }) => ({
+      system: initialPrompts[0].content,
+      clone: async () => ({ prompt: async (x) => '"She goes home."', destroy() {} })
+    })
+  };
+  a = await ai("refine", "she go home");
+  assert.deepEqual([a.ok, a.text], [true, "She goes home."], "wrapping quotes removed");
+
+  store.sync.aiEngine = "gemini";
+  a = await ai("refine", "x y z");
+  assert.equal(a.setup, true, "gemini without key -> setup hint");
+  store.local.geminiKey = "test-key";
+  a = await ai("refine", "x y z");
+  assert.equal(a.setup, true, "gemini without host permission -> setup hint");
+  granted = true;
+  store.sync.geminiModel = "../../evil?x=1";
+  a = await ai("predict", "Every morning she ");
+  assert.equal(a.ok, true);
+  assert.equal(a.text, "goes to the market every", "one line, trimmed");
+  assert.ok(!lastGemini.url.includes("?") && !lastGemini.url.includes("/../"), "model name sanitised");
+  assert.equal(lastGemini.opts.headers["x-goog-api-key"], "test-key", "key sent in header, not URL");
+  assert.equal(lastGemini.opts.credentials, "omit");
+
+  store.sync.aiEngine = "off";
+  a = await ai("refine", "x y z");
+  assert.equal(a.ok, false, "AI off");
+
   console.log("all background security checks passed");
 })().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });

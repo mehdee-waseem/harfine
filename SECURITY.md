@@ -19,6 +19,7 @@ this folder, and Chrome's security policy for the extension (`script-src 'self'`
 | `storage` | To save your settings, personal dictionary and (in Learning mode) the mistakes you fixed. |
 | `activeTab` | So the popup can show the current site's name for the "check on this site" switch. |
 | `api.languagetool.org` | The only server it contacts by default, to check your text. |
+| `generativelanguage.googleapis.com` (optional) | Only asked for if you choose the Gemini AI engine. Your key is sent in a request header, never in the address. |
 | Other servers (optional) | Only asked for, and only for that one address, if you set your own checking server. |
 
 ## Safety measures in the code
