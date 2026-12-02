@@ -1,4 +1,7 @@
-# WriteRight
+# Harfine ح
+
+**Refine every word.** The name joins *harf* (حرف), Urdu for "letter", with *refine*, and the
+logo is the Urdu letter ح written in Nastaliq.
 
 A free, open-source grammar, spelling and style checker for Chrome and Edge. It works in text boxes
 across the web, the same way paid writing assistants do: mistakes are underlined as you type, and
@@ -45,7 +48,7 @@ Turn on **Learning mode** in the toolbar popup and choose the language you want 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick this folder.
-4. Pin WriteRight to the toolbar, then start typing in any text box.
+4. Pin Harfine to the toolbar, then start typing in any text box.
 
 ## Privacy and limits
 
@@ -59,7 +62,7 @@ For full privacy and no limits, run LanguageTool locally with Docker:
 docker run -d --name languagetool -p 8010:8010 erikvl87/languagetool
 ```
 
-Then open the WriteRight settings and set the server to `http://localhost:8010`.
+Then open the Harfine settings and set the server to `http://localhost:8010`.
 
 ## Project layout
 

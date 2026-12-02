@@ -1,8 +1,8 @@
-// WriteRight content script: finds the text box you're typing in, sends its text to the
+// Harfine content script: finds the text box you're typing in, sends its text to the
 // background worker for checking, draws underlines over mistakes and shows a suggestion card.
 (() => {
-  if (window.__writeRightLoaded) return;
-  window.__writeRightLoaded = true;
+  if (window.__harfineLoaded) return;
+  window.__harfineLoaded = true;
 
   const CHECK_DELAY_MS = 800;
   const MIN_CHARS = 3;
@@ -23,7 +23,7 @@
   });
 
   // ---------- UI (inside a shadow root so page CSS can't break it) ----------
-  const hostEl = document.createElement("writeright-ui");
+  const hostEl = document.createElement("harfine-ui");
   hostEl.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;";
   // "closed" so the web page's own scripts can't reach into the card or press its buttons.
   const shadow = hostEl.attachShadow({ mode: "closed" });
@@ -37,7 +37,8 @@
       .badge { position: absolute; width: 22px; height: 22px; border-radius: 50%; display: none;
                align-items: center; justify-content: center; font: 600 11px/1 system-ui, sans-serif;
                color: #fff; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); user-select: none; }
-      .badge.ok { background: #30a46c; } .badge.bad { background: #e5484d; }
+      .badge.ok { background: #1b2550; color: #e8b64c; font: 700 17px/1 "Urdu Typesetting", "Noto Nastaliq Urdu", serif;
+                  padding-bottom: 6px; box-sizing: border-box; } .badge.bad { background: #e5484d; }
       .badge.busy { background: #8b8d98; } .badge.err { background: #f76b15; }
       .card { position: absolute; width: 300px; background: #fff; color: #1c2024; border-radius: 10px;
               box-shadow: 0 8px 28px rgba(0,0,0,.22); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -56,21 +57,21 @@
       .foot { display: flex; gap: 14px; border-top: 1px solid #e8e8ec; padding-top: 8px; }
       .link { background: none; border: 0; padding: 0; color: #60646c; font: 13px system-ui, sans-serif; cursor: pointer; }
       .link:hover { color: #1c2024; text-decoration: underline; }
-      .explain { background: #f0f7f3; border-left: 3px solid #30a46c; border-radius: 4px; padding: 6px 8px;
+      .explain { background: #fbf4e2; border-left: 3px solid #e8b64c; border-radius: 4px; padding: 6px 8px;
                  font-size: 13px; color: #1c2024; margin: -4px 0 10px; }
       .explain .link { font-size: 12px; }
-      .explain-label { font-size: 11px; font-weight: 600; color: #30a46c; text-transform: uppercase;
+      .explain-label { font-size: 11px; font-weight: 600; color: #9a6a00; text-transform: uppercase;
                        letter-spacing: .04em; display: block; margin-bottom: 2px; }
       @media (prefers-color-scheme: dark) {
         .card { background: #212225; color: #edeef0; }
         .msg { color: #b0b4ba; } .head, .link { color: #9ba0a8; } .link:hover { color: #edeef0; }
         .foot { border-color: #363a3f; } .rep.empty { background: #363a3f !important; color: #edeef0; }
-        .explain { background: #1b2a22; color: #edeef0; }
+        .explain { background: #262b45; color: #edeef0; } .explain-label { color: #e8b64c; }
       }
     </style>
     <div class="layer"></div>
     <div class="mirror"></div>
-    <div class="badge" title="WriteRight"></div>
+    <div class="badge" title="Harfine"></div>
     <div class="card" hidden></div>`;
   const layer = shadow.querySelector(".layer");
   const mirror = shadow.querySelector(".mirror");
@@ -91,7 +92,7 @@
   function isEditable(el) {
     if (!el || el.nodeType !== 1) return false;
     if (el.getAttribute("spellcheck") === "false") return false; // code editors etc.
-    if (el.getAttribute("data-gramm") === "false" || el.getAttribute("data-writeright") === "false") return false;
+    if (el.getAttribute("data-gramm") === "false" || el.getAttribute("data-harfine") === "false") return false;
     if (el.tagName === "TEXTAREA") return !el.readOnly && !el.disabled;
     return el.isContentEditable;
   }
@@ -220,8 +221,8 @@
   }
   function updateBadge() {
     const n = matches.length;
-    if (n) setBadge("bad", n > 99 ? "99+" : String(n), `WriteRight: ${n} issue${n > 1 ? "s" : ""}`);
-    else setBadge("ok", "✓", "WriteRight: no issues found");
+    if (n) setBadge("bad", n > 99 ? "99+" : String(n), `Harfine: ${n} issue${n > 1 ? "s" : ""}`);
+    else setBadge("ok", "ح", "Harfine: no issues found"); // the ح logo letter
     try { chrome.runtime.sendMessage({ type: "count", count: n }); } catch {}
   }
 
@@ -254,16 +255,16 @@
     curText = text;
     if (text.trim().length < MIN_CHARS) { matches = []; updateBadge(); scheduleRender(); return; }
     const my = ++seq;
-    setBadge("busy", "…", "WriteRight: checking…");
+    setBadge("busy", "…", "Harfine: checking…");
     let res;
     try {
       res = await chrome.runtime.sendMessage({ type: "check", text });
     } catch {
-      setBadge("err", "!", "WriteRight was updated - reload this page.");
+      setBadge("err", "!", "Harfine was updated - reload this page.");
       return;
     }
     if (my !== seq || !field || getText() !== text) return; // stale result
-    if (!res || !res.ok) { setBadge("err", "!", "WriteRight: " + (res ? res.error : "no response")); return; }
+    if (!res || !res.ok) { setBadge("err", "!", "Harfine: " + (res ? res.error : "no response")); return; }
     matches = res.matches.filter((m) => !ignored.has(ignoreKey(m, text)));
     textLang = (res.languageCode || "").split("-")[0];
     updateBadge();

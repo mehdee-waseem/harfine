@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "WriteRight - Free Grammar & Spell Checker",
-  "short_name": "WriteRight",
-  "version": "1.1.0",
-  "description": "Free, open-source grammar, spelling and style checker that works in any text box on the web.",
+  "name": "Harfine - Refine Every Word",
+  "short_name": "Harfine",
+  "version": "1.2.0",
+  "description": "Free grammar, spelling and style checker for any text box on the web, with a learning mode for language learners.",
   "icons": {
     "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
@@ -27,6 +28,7 @@
     "default_popup": "src/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
       "48": "icons/icon48.png"
     }
   },

@@ -26,7 +26,7 @@
     root.textContent = "";
     if (!list.length) {
       root.append(h("p", { class: "empty" },
-        "No mistakes saved yet. Turn on Learning mode in the WriteRight popup, write something, and accept a few fixes."));
+        "No mistakes saved yet. Turn on Learning mode in the Harfine popup, write something, and accept a few fixes."));
       return;
     }
 

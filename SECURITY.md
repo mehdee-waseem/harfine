@@ -2,7 +2,7 @@
 
 ## Can this extension harm my computer?
 
-No. WriteRight is a Chrome extension, so it runs inside Chrome's sandbox. It has no permission to:
+No. Harfine is a Chrome extension, so it runs inside Chrome's sandbox. It has no permission to:
 
 - read or write files on your computer, or download or run programs,
 - see your browsing history, bookmarks, passwords, cookies or downloads,
@@ -33,7 +33,7 @@ this folder, and Chrome's security policy for the extension (`script-src 'self'`
   are ordinary `https://` / `http://` addresses (so `javascript:` links can't sneak in).
 - **Web pages can't control it.** The underlines and suggestion card live in a *closed* shadow DOM,
   so a page's scripts can't reach them, and buttons only respond to real clicks by you
-  (`event.isTrusted`). The background worker only accepts messages from WriteRight's own scripts
+  (`event.isTrusted`). The background worker only accepts messages from Harfine's own scripts
   and validates every field.
 - **Secrets stay local.** An optional LanguageTool Premium key is stored on this computer only,
   never synced to your Google account.
@@ -44,7 +44,7 @@ this folder, and Chrome's security policy for the extension (`script-src 'self'`
 
 ## Checking it yourself
 
-1. `chrome://extensions` → WriteRight → **Details** lists exactly the permissions above.
+1. `chrome://extensions` → Harfine → **Details** lists exactly the permissions above.
 2. On the same page, click **service worker** under "Inspect views" and open the **Network** tab:
    you will only see requests to `api.languagetool.org` (or your own server).
 3. All the code is in `src/` and is short enough to read.

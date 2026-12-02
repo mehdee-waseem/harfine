@@ -1,4 +1,4 @@
-# Builds dist/writeright-<version>.zip containing only the files the extension needs
+# Builds dist/harfine-<version>.zip containing only the files the extension needs
 # (no tests, no git data), ready to share or upload to the Chrome Web Store.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -6,7 +6,7 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $root = Split-Path -Parent $PSScriptRoot
 $version = (Get-Content "$root\manifest.json" -Raw | ConvertFrom-Json).version
 $dist = Join-Path $root "dist"
-$zipPath = Join-Path $dist "writeright-$version.zip"
+$zipPath = Join-Path $dist "harfine-$version.zip"
 
 New-Item -ItemType Directory -Force $dist | Out-Null
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }

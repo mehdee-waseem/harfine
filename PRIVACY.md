@@ -1,6 +1,6 @@
 # Privacy policy
 
-WriteRight has no servers of its own and collects no data about you. There are no accounts,
+Harfine has no servers of its own and collects no data about you. There are no accounts,
 analytics, tracking or ads.
 
 ## What is sent, and where
@@ -30,4 +30,4 @@ extension.
 ## What is never checked
 
 Password fields, single-line inputs, code editors, fields that opt out with `spellcheck="false"` or
-`data-gramm="false"`, and any site you turn WriteRight off for.
+`data-gramm="false"`, and any site you turn Harfine off for.
