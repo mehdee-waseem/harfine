@@ -9,7 +9,9 @@ const WR_DEFAULTS = {
   serverUrl: "https://api.languagetool.org",
   username: "",
   apiKey: "",
-  dictionary: []
+  dictionary: [],
+  learningMode: false,
+  explainLang: "en"
 };
 
 function wrGetSettings() {

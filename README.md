@@ -23,6 +23,23 @@ supports 20+ languages.
 - Skips code editors and fields marked `spellcheck="false"` or `data-gramm="false"`.
 - Optional self-hosted server, so your text never leaves your computer.
 
+## Learning mode (great for learning French)
+
+Turn on **Learning mode** in the toolbar popup and choose the language you want explanations in
+(English, Urdu, Arabic and more).
+
+- The suggestion card adds the rule explanation in your language. This uses Chrome's built-in,
+  on-device translator (Chrome 138+), so nothing extra leaves your computer. The first time, Chrome
+  may need a one-time download; if the translator isn't available, the card offers a Google
+  Translate link for the explanation instead.
+- Every fix you accept is saved on this computer only (never synced or uploaded).
+- **Review & practise my mistakes** (in the popup) opens a page with:
+  - your weak points (which kinds of mistakes you make most),
+  - a practice quiz that shows your own sentences with the mistake crossed out - type the correct
+    version; mistakes you make often come up more often, and 3 correct answers in a row marks one
+    as learned,
+  - the full list of saved mistakes, with the rule and a "Learn more" link where available.
+
 ## Install (developer mode)
 
 1. Open `chrome://extensions` (or `edge://extensions`).
@@ -52,13 +69,16 @@ src/background.js    Calls the LanguageTool API, caches results, applies the per
 src/content.js       Finds the text box, draws underlines, shows the suggestion card, applies fixes
 src/popup.*          Toolbar popup (on/off, per-site toggle, language)
 src/options.*        Settings page (dictionary, server, premium key)
+src/review.*         Learning mode: weak points, practice quiz, saved mistakes
 test/demo.html       Page for trying the checker outside the extension
+test/review-demo.html  The review page with test data storage
 ```
 
 ## Trying it without installing
 
-`test/demo.html` loads the content script with a small stand-in for the extension APIs, so you can
-open it straight in a browser and type.
+`test/demo.html` loads the content script with a small stand-in for the extension APIs
+(`test/shim.js`), so you can serve the folder (for example `npx http-server`) and open
+`/test/demo.html` in a browser.
 
 ## Licence
 

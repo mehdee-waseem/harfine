@@ -25,6 +25,24 @@
     <span>Strict (picky) mode</span>
     <label class="switch"><input type="checkbox" id="picky"><span></span></label>
   </div>
+  <div class="row">
+    <span>Learning mode<br><small class="hint" style="color:var(--muted)">Explains mistakes &amp; saves them for practice</small></span>
+    <label class="switch"><input type="checkbox" id="learningMode"><span></span></label>
+  </div>
+  <div class="row" id="explainRow">
+    <span>Explain in</span>
+    <select id="explainLang">
+      <option value="en">English</option>
+      <option value="ur">Urdu</option>
+      <option value="ar">Arabic</option>
+      <option value="fr">French</option>
+      <option value="es">Spanish</option>
+      <option value="de">German</option>
+    </select>
+  </div>
+  <div class="row" style="justify-content:flex-start;gap:16px">
+    <a href="#" id="review">Review &amp; practise my mistakes</a>
+  </div>
   <div class="row" style="justify-content:flex-start">
     <a href="#" id="options">More settings &amp; personal dictionary</a>
   </div>

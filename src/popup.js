@@ -22,5 +22,14 @@
     e.target.checked ? set.delete(host) : set.add(host);
     chrome.storage.sync.set({ disabledSites: [...set] });
   };
-  $("options").onclick = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
+  $("learningMode").checked = s.learningMode;
+  $("explainLang").value = s.explainLang;
+  $("explainRow").hidden = !s.learningMode;
+  $("learningMode").onchange = (e) => {
+    chrome.storage.sync.set({ learningMode: e.target.checked });
+    $("explainRow").hidden = !e.target.checked;
+  };
+  $("explainLang").onchange = (e) => chrome.storage.sync.set({ explainLang: e.target.value });
+  $("review").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL("src/review.html") }); };
+  $("options").onclick =(e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
 })();

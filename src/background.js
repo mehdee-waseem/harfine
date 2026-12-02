@@ -41,11 +41,13 @@ async function check(text) {
       replacements: m.replacements.slice(0, 5).map((r) => r.value),
       ruleId: m.rule.id,
       issueType: m.rule.issueType,
-      category: m.rule.category.name
+      category: m.rule.category.name,
+      categoryId: m.rule.category.id,
+      url: m.rule.urls?.[0]?.value || ""
     }))
     .filter((m) => !(m.issueType === "misspelling" && dict.has(text.substr(m.offset, m.length).toLowerCase())));
 
-  const result = { matches, language: data.language?.name || "" };
+  const result = { matches, language: data.language?.name || "", languageCode: data.language?.code || "" };
   cache.set(key, result);
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value);
   return result;
@@ -69,6 +71,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     });
     return true;
   }
+  if (msg.type === "learn") {
+    recordMistake(msg.entry).then(() => sendResponse({ ok: true }));
+    return true;
+  }
   if (msg.type === "count" && sender.tab) {
     const n = msg.count;
     chrome.action.setBadgeText({ tabId: sender.tab.id, text: n > 0 ? String(n) : "" });
@@ -76,4 +82,25 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 });
 
-chrome.storage.onChanged.addListener(() => cache.clear());
+chrome.storage.onChanged.addListener((changes, area) => { if (area === "sync") cache.clear(); });
+
+// Learning mode: every fix you accept is saved locally (never synced or sent anywhere)
+// so the review page can show your weak points and quiz you on them.
+const MAX_MISTAKES = 500;
+async function recordMistake(e) {
+  const { mistakes = {} } = await chrome.storage.local.get("mistakes");
+  const key = e.ruleId + "|" + e.original.toLowerCase();
+  const old = mistakes[key];
+  mistakes[key] = {
+    ...e,
+    count: (old?.count || 0) + 1,
+    streak: 0, // a new slip resets practice progress
+    lastSeen: Date.now()
+  };
+  const keys = Object.keys(mistakes);
+  if (keys.length > MAX_MISTAKES) {
+    keys.sort((a, b) => mistakes[a].lastSeen - mistakes[b].lastSeen);
+    for (const k of keys.slice(0, keys.length - MAX_MISTAKES)) delete mistakes[k];
+  }
+  await chrome.storage.local.set({ mistakes });
+}

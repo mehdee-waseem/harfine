@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Opens src/review.html with the test stand-in for the extension APIs. -->
+<script src="shim.js"></script>
+<script>
+  fetch("../src/review.html").then((r) => r.text()).then((html) => {
+    html = html.replace(/(href|src)="(?!https?:|\.\.\/)([^"]+)"/g, '$1="../src/$2"');
+    document.open();
+    document.write(html);
+    document.close();
+  });
+</script>

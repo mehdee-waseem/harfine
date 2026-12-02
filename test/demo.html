@@ -11,40 +11,20 @@
 </head>
 <body>
   <h1>WriteRight demo</h1>
+  <label><input type="checkbox" id="learn"> Learning mode (explain in English, save fixes) -
+    <a href="review-demo.html">review page</a></label>
   <p>Textarea:</p>
   <textarea id="ta">She go to school yesterday and buyed a apple. Their is alot of mistakes in this this sentence.</textarea>
   <p>Rich editor (contenteditable):</p>
   <div id="ce" contenteditable="true"><p>I has a <b>recieve</b> from him.</p><p>Its a nice day, isnt it.</p></div>
+  <p>French:</p>
+  <textarea id="fr" lang="fr">Hier, je suis allé a la plage avec mes amis. Nous avons mangé des glace et il faisait très chaud. Les enfants était content.</textarea>
 
-  <!-- Stand-in for the extension APIs so the content script runs in a normal page. -->
+  <script src="shim.js"></script>
   <script>
-    const store = { enabled: true, disabledSites: [] };
-    window.chrome = {
-      storage: {
-        sync: { get: async (d) => ({ ...d, ...store }) },
-        onChanged: { addListener() {} }
-      },
-      runtime: {
-        async sendMessage(msg) {
-          if (msg.type !== "check") return { ok: true };
-          const res = await fetch("https://api.languagetool.org/v2/check", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({ text: msg.text, language: "auto" })
-          });
-          const data = await res.json();
-          return {
-            ok: true,
-            matches: data.matches.map((m) => ({
-              offset: m.offset, length: m.length, message: m.message,
-              shortMessage: m.shortMessage || m.rule.category.name,
-              replacements: m.replacements.slice(0, 5).map((r) => r.value),
-              ruleId: m.rule.id, issueType: m.rule.issueType, category: m.rule.category.name
-            }))
-          };
-        }
-      }
-    };
+    const learn = document.getElementById("learn");
+    learn.checked = !!JSON.parse(localStorage.getItem("wr-sync") || "{}").learningMode;
+    learn.onchange = () => { chrome.storage.sync.set({ learningMode: learn.checked }); location.reload(); };
   </script>
   <script src="../src/content.js"></script>
 </body>

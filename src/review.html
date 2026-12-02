@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WriteRight - My mistakes</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }
+    .stats { display: flex; gap: 12px; margin: 18px 0 4px; flex-wrap: wrap; }
+    .stat { flex: 1; min-width: 140px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .stat b { display: block; font-size: 22px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .bar { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+    .bar .name { width: 170px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar .track { flex: 1; height: 8px; background: var(--field); border-radius: 4px; overflow: hidden; }
+    .bar .fill { height: 100%; background: #e5484d; border-radius: 4px; }
+    .bar .n { width: 28px; text-align: right; color: var(--muted); }
+    .practice { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 8px; }
+    .sentence { font-size: 17px; margin: 8px 0 12px; }
+    .wrong { background: #ffe5e5; color: #ce2c31; border-radius: 3px; padding: 0 3px; text-decoration: line-through; }
+    .answer-row { display: flex; gap: 8px; }
+    .answer-row input { flex: 1; }
+    .result { margin-top: 10px; font-size: 14px; }
+    .result.good { color: #30a46c; } .result.bad { color: #e5484d; }
+    .rule { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .fix { color: #30a46c; font-weight: 600; }
+    .mastered { color: #30a46c; font-size: 11px; font-weight: 600; }
+    .empty { color: var(--muted); padding: 24px 0; }
+    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    @media (prefers-color-scheme: dark) { .wrong { background: #3b1219; color: #ff9592; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h1><img src="../icons/icon48.png" alt="">My mistakes</h1>
+    <select id="lang"><option value="">All languages</option></select>
+  </div>
+  <p class="hint">Every fix you accept while Learning mode is on is saved here, on this computer only.</p>
+
+  <div id="content"></div>
+
+  <script src="languages.js"></script>
+  <script src="review.js"></script>
+</body>
+</html>
