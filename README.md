@@ -80,6 +80,12 @@ test/review-demo.html  The review page with test data storage
 (`test/shim.js`), so you can serve the folder (for example `npx http-server`) and open
 `/test/demo.html` in a browser.
 
+## Security and privacy
+
+See [SECURITY.md](SECURITY.md) for what the extension can and cannot do and how it is protected,
+and [PRIVACY.md](PRIVACY.md) for exactly what text is sent where. To share it, run
+`scripts/package.ps1` to build a clean zip in `dist/`.
+
 ## Licence
 
 MIT

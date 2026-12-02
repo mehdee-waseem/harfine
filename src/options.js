@@ -10,8 +10,10 @@
 
   $("save").onclick = async () => {
     const serverUrl = ($("serverUrl").value.trim() || WR_DEFAULTS.serverUrl).replace(/\/+$/, "");
-    let url;
-    try { url = new URL(serverUrl); } catch { return flash("Invalid server URL"); }
+    if (!wrIsAllowedServer(serverUrl)) {
+      return flash("The server must start with https:// (http:// is only allowed for localhost)");
+    }
+    const url = new URL(serverUrl);
 
     // A custom server needs permission to be contacted by the extension.
     if (serverUrl !== WR_DEFAULTS.serverUrl) {
@@ -20,19 +22,15 @@
     }
 
     const dictionary = [...new Set($("dictionary").value.split("\n").map((w) => w.trim()).filter(Boolean))];
-    await chrome.storage.sync.set({
-      dictionary,
-      motherTongue: $("motherTongue").value,
-      serverUrl,
-      username: $("username").value.trim(),
-      apiKey: $("apiKey").value.trim()
-    });
+    await chrome.storage.sync.set({ dictionary, motherTongue: $("motherTongue").value, serverUrl });
+    // Account details stay on this computer only.
+    await chrome.storage.local.set({ username: $("username").value.trim(), apiKey: $("apiKey").value.trim() });
     $("serverUrl").value = serverUrl;
     flash("Saved");
   };
 
   function flash(text) {
     $("saved").textContent = text;
-    setTimeout(() => ($("saved").textContent = ""), 2500);
+    setTimeout(() => ($("saved").textContent = ""), 3500);
   }
 })();

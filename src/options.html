@@ -24,12 +24,13 @@
     By default your text is sent to the free public LanguageTool server (about 20 checks per minute).
     For privacy and no limits, run your own: <code>docker run -d -p 8010:8010 erikvl87/languagetool</code>
     and enter <code>http://localhost:8010</code>.
+    Other servers must use <code>https://</code> so your text is always encrypted in transit.
   </p>
 
   <h2>LanguageTool Premium (optional)</h2>
   <input type="text" id="username" placeholder="Account email" autocomplete="off">
   <label class="block"><input type="password" id="apiKey" placeholder="API key" autocomplete="off"></label>
-  <p class="hint">Leave empty to use the free service.</p>
+  <p class="hint">Leave empty to use the free service. These are stored on this computer only and never synced.</p>
 
   <p style="margin-top:24px"><button id="save">Save</button><span id="saved"></span></p>
 

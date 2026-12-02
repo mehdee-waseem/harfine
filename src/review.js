@@ -56,7 +56,7 @@
       h("tr", {},
         h("td", {}, h("span", { class: "wrong" }, m.original || "∅"), " → ", h("span", { class: "fix" }, m.fix || "(remove)"),
           m.streak >= MASTERED ? h("div", { class: "mastered" }, "LEARNED") : null),
-        h("td", {}, m.message, m.url ? h("div", {}, h("a", { href: m.url, target: "_blank", rel: "noopener" }, "Learn more")) : null),
+        h("td", {}, m.message, /^https?:\/\//.test(m.url) ? h("div", {}, h("a", { href: m.url, target: "_blank", rel: "noopener" }, "Learn more")) : null),
         h("td", {}, String(m.count) + "×"),
         h("td", {}, h("button", { class: "secondary", onclick: () => { delete mistakes[key]; save(); render(); } }, "Delete"))));
     root.append(h("table", {},

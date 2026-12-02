@@ -25,7 +25,8 @@
   // ---------- UI (inside a shadow root so page CSS can't break it) ----------
   const hostEl = document.createElement("writeright-ui");
   hostEl.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;";
-  const shadow = hostEl.attachShadow({ mode: "open" });
+  // "closed" so the web page's own scripts can't reach into the card or press its buttons.
+  const shadow = hostEl.attachShadow({ mode: "closed" });
   shadow.innerHTML = `
     <style>
       :host { all: initial; }
@@ -334,6 +335,26 @@
 
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideCard(); }, true);
 
+  // Only real clicks by the user count; clicks faked by page scripts are ignored.
+  function onTrustedClick(node, fn) {
+    node.addEventListener("click", (e) => { if (e.isTrusted) fn(e); });
+  }
+
+  // Links must be ordinary web addresses (never javascript: or data:).
+  function safeLink(text, href) {
+    const a = el("a", "link", text);
+    try {
+      const u = new URL(href);
+      if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+      a.href = u.href;
+    } catch {
+      return null;
+    }
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
+
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -359,7 +380,7 @@
       for (const r of m.replacements) {
         const b = el("button", "rep" + (r ? "" : " empty"), r || "Remove “" + original + "”");
         b.style.background = color;
-        b.addEventListener("click", () => applyFix(m, r));
+        onTrustedClick(b, () => applyFix(m, r));
         reps.append(b);
       }
       card.append(reps);
@@ -367,21 +388,16 @@
 
     const foot = el("div", "foot");
     const ign = el("button", "link", "Ignore");
-    ign.addEventListener("click", () => {
+    onTrustedClick(ign, () => {
       ignored.add(ignoreKey(m, curText));
       removeMatch(m);
     });
     foot.append(ign);
-    if (m.url) {
-      const more = el("a", "link", "Learn more");
-      more.href = m.url;
-      more.target = "_blank";
-      more.rel = "noopener noreferrer";
-      foot.append(more);
-    }
+    const more = m.url && safeLink("Learn more", m.url);
+    if (more) foot.append(more);
     if (m.issueType === "misspelling") {
       const add = el("button", "link", "Add “" + original + "” to dictionary");
-      add.addEventListener("click", () => {
+      onTrustedClick(add, () => {
         chrome.runtime.sendMessage({ type: "addWord", word: original });
         matches = matches.filter((x) => !(x.issueType === "misspelling" && curText.substr(x.offset, x.length) === original));
         hideCard();
@@ -436,11 +452,8 @@
     // Fallback: open the explanation (the rule text, not what you wrote) in Google Translate.
     const fallback = () => {
       body.textContent = "";
-      const a = el("a", "link", "Translate this explanation ↗");
-      a.href = "https://translate.google.com/?op=translate&sl=" + textLang + "&tl=" + to + "&text=" + encodeURIComponent(m.message);
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      body.append(a);
+      const q = new URLSearchParams({ op: "translate", sl: textLang, tl: to, text: m.message });
+      body.append(safeLink("Translate this explanation ↗", "https://translate.google.com/?" + q));
     };
     if (!("Translator" in self)) { fallback(); return box; }
     const run = (clicked) =>
@@ -451,7 +464,7 @@
           if (e.message === "needs-download") {
             body.textContent = "";
             const b = el("button", "link", "Show in " + langName + " (one-time download)");
-            b.addEventListener("click", () => { body.textContent = "Downloading…"; run(true); });
+            onTrustedClick(b, () => { body.textContent = "Downloading…"; run(true); });
             body.append(b);
           } else {
             fallback();
@@ -501,7 +514,7 @@
   // Keep focus in the text box when the card is clicked.
   card.addEventListener("mousedown", (e) => e.preventDefault());
   badge.addEventListener("mousedown", (e) => e.preventDefault());
-  badge.addEventListener("click", () => runCheck());
+  onTrustedClick(badge, () => runCheck());
 
   // Replace the text through the browser's editing commands so undo (Ctrl+Z) still works
   // and rich editors (Gmail, Docs-like editors, React inputs) notice the change.
