@@ -15,6 +15,7 @@
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 h1 { font: 700 19px/1.2 "Century Gothic", "Futura", system-ui, sans-serif; margin: 0; display: flex; align-items: center; gap: 10px; color: var(--brand-text); letter-spacing: .02em; }
 h1 img { width: 26px; height: 26px; }
+h1 img.wordmark { width: auto; height: 24px; display: block; }
 .tagline { color: var(--muted); font-size: 12px; margin: 2px 0 0 36px; font-style: italic; }
 h2 { font-size: 14px; margin: 24px 0 6px; }
 p.hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
