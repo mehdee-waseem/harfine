@@ -1,19 +1,19 @@
-/* Harfine palette: deep ink blue + calligraphy gold (matches the ح logo). */
+/* Harfine palette: black, green and white (matches the ح logo). */
 :root {
-  --ink: #1b2550; --gold: #e8b64c;
-  --bg: #ffffff; --fg: #1c2024; --muted: #60646c; --line: #e8e8ec; --field: #f8f8fb;
-  --accent: var(--ink); --accent-fg: #ffffff; --brand-text: var(--ink);
+  --black: #0b0d0c; --green: #22a04b; --green-deep: #17803a;
+  --bg: #ffffff; --fg: #0b0d0c; --muted: #5f6661; --line: #e5e8e6; --field: #f6f8f7;
+  --accent: var(--green-deep); --accent-fg: #ffffff; --brand-text: var(--black);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14182b; --fg: #edeef0; --muted: #9ba0b4; --line: #2b3150; --field: #1c2240;
-    --accent: var(--gold); --accent-fg: #14182b; --brand-text: var(--gold);
+    --bg: #0b0d0c; --fg: #f2f4f3; --muted: #98a19b; --line: #232825; --field: #151917;
+    --accent: var(--green); --accent-fg: #0b0d0c; --brand-text: #ffffff;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-h1 { font-size: 17px; margin: 0; display: flex; align-items: center; gap: 10px; color: var(--brand-text); letter-spacing: .01em; }
+h1 { font: 700 19px/1.2 "Century Gothic", "Futura", system-ui, sans-serif; margin: 0; display: flex; align-items: center; gap: 10px; color: var(--brand-text); letter-spacing: .02em; }
 h1 img { width: 26px; height: 26px; }
 .tagline { color: var(--muted); font-size: 12px; margin: 2px 0 0 36px; font-style: italic; }
 h2 { font-size: 14px; margin: 24px 0 6px; }

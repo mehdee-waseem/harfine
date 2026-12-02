@@ -1,7 +1,9 @@
+<p align="center"><img src="icons/logo.png" alt="Harfine logo: the Urdu letter ح above the word harfine" width="200"></p>
+
 # Harfine ح
 
 **Refine every word.** The name joins *harf* (حرف), Urdu for "letter", with *refine*, and the
-logo is the Urdu letter ح written in Nastaliq.
+logo is the Urdu letter ح written in Nastaliq, in green, black and white.
 
 A free, open-source grammar, spelling and style checker for Chrome and Edge. It works in text boxes
 across the web, the same way paid writing assistants do: mistakes are underlined as you type, and

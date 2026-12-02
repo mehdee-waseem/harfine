@@ -6,7 +6,7 @@
 
   const CHECK_DELAY_MS = 800;
   const MIN_CHARS = 3;
-  const COLORS = { correctness: "#e5484d", clarity: "#3e63dd", style: "#8e4ec6" };
+  const COLORS = { correctness: "#e5484d", clarity: "#e09b00", style: "#8e4ec6" };
   const GROUP_LABEL = { correctness: "Correctness", clarity: "Clarity", style: "Style" };
 
   let settings = { enabled: true, disabledSites: [], learningMode: false, explainLang: "en" };
@@ -37,7 +37,7 @@
       .badge { position: absolute; width: 22px; height: 22px; border-radius: 50%; display: none;
                align-items: center; justify-content: center; font: 600 11px/1 system-ui, sans-serif;
                color: #fff; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); user-select: none; }
-      .badge.ok { background: #1b2550; color: #e8b64c; font: 700 17px/1 "Urdu Typesetting", "Noto Nastaliq Urdu", serif;
+      .badge.ok { background: #0b0d0c; color: #22a04b; font: 700 17px/1 "Urdu Typesetting", "Noto Nastaliq Urdu", serif;
                   padding-bottom: 6px; box-sizing: border-box; } .badge.bad { background: #e5484d; }
       .badge.busy { background: #8b8d98; } .badge.err { background: #f76b15; }
       .card { position: absolute; width: 300px; background: #fff; color: #1c2024; border-radius: 10px;
@@ -57,16 +57,16 @@
       .foot { display: flex; gap: 14px; border-top: 1px solid #e8e8ec; padding-top: 8px; }
       .link { background: none; border: 0; padding: 0; color: #60646c; font: 13px system-ui, sans-serif; cursor: pointer; }
       .link:hover { color: #1c2024; text-decoration: underline; }
-      .explain { background: #fbf4e2; border-left: 3px solid #e8b64c; border-radius: 4px; padding: 6px 8px;
+      .explain { background: #ecf7ef; border-left: 3px solid #22a04b; border-radius: 4px; padding: 6px 8px;
                  font-size: 13px; color: #1c2024; margin: -4px 0 10px; }
       .explain .link { font-size: 12px; }
-      .explain-label { font-size: 11px; font-weight: 600; color: #9a6a00; text-transform: uppercase;
+      .explain-label { font-size: 11px; font-weight: 600; color: #17803a; text-transform: uppercase;
                        letter-spacing: .04em; display: block; margin-bottom: 2px; }
       @media (prefers-color-scheme: dark) {
         .card { background: #212225; color: #edeef0; }
         .msg { color: #b0b4ba; } .head, .link { color: #9ba0a8; } .link:hover { color: #edeef0; }
         .foot { border-color: #363a3f; } .rep.empty { background: #363a3f !important; color: #edeef0; }
-        .explain { background: #262b45; color: #edeef0; } .explain-label { color: #e8b64c; }
+        .explain { background: #13261a; color: #edeef0; } .explain-label { color: #22a04b; }
       }
     </style>
     <div class="layer"></div>
