@@ -93,4 +93,4 @@ and [PRIVACY.md](PRIVACY.md) for exactly what text is sent where. To share it, r
 
 ## Licence
 
-MIT
+MIT - see [LICENSE](LICENSE).
